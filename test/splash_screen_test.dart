@@ -34,7 +34,7 @@ void main() {
 
         expect(find.text('Supplier Payments'), findsOneWidget);
         expect(find.text('Top It Up Voucher'), findsOneWidget);
-        expect(find.text('RETAILER SUPER APP'), findsOneWidget);
+        expect(find.text('RETAILER APP'), findsOneWidget);
 
         for (final product in splashProducts) {
           final rect = tester.getRect(

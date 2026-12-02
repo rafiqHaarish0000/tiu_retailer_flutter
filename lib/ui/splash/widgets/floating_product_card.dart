@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import '../../../theme/app_colors.dart';
 import '../data/splash_products.dart';
 
-/// A single glass-style product card orbiting the central brand.
+/// A compact product tile with its full label beneath the icon.
 ///
 /// All animation values are supplied by [SplashScreen] so this widget stays a
 /// cheap, presentation-only leaf that only repaints its own transform.
@@ -33,9 +33,9 @@ class FloatingProductCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final radius = width * 0.20;
+    final radius = width * 0.16;
     final iconSize = (width * 0.30).clamp(28.0, 46.0);
-    final titleSize = (width * 0.105).clamp(10.5, 14.0);
+    final titleSize = (width * 0.10).clamp(11.0, 14.0);
     final subtitleSize = (width * 0.078).clamp(8.0, 10.5);
 
     Widget card = Container(
@@ -74,9 +74,11 @@ class FloatingProductCard extends StatelessWidget {
           ),
         ],
       ),
-      child: Row(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Container(
+          Center(child: Container(
             width: iconSize,
             height: iconSize,
             decoration: BoxDecoration(
@@ -91,17 +93,17 @@ class FloatingProductCard extends StatelessWidget {
               size: iconSize * 0.56,
               color: product.foreground,
             ),
-          ),
-          SizedBox(width: width * 0.075),
-          Expanded(
+          )),
+          SizedBox(height: width * 0.075),
+          SizedBox(
             child: Column(
               mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(
                   product.title,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  softWrap: true,
                   style: TextStyle(
                     color: AppColors.ink,
                     fontSize: titleSize,
@@ -114,8 +116,8 @@ class FloatingProductCard extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     product.subtitle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    softWrap: true,
                     style: TextStyle(
                       color: AppColors.inkMuted,
                       fontSize: subtitleSize,

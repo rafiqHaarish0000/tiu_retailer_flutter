@@ -2,9 +2,11 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../theme/app_colors.dart';
 import '../../auth/screens/login_screen.dart';
+import '../../onboarding/screens/onboarding_screen.dart';
 import '../data/splash_products.dart';
 import '../widgets/floating_product_card.dart';
 import '../widgets/splash_background.dart';
@@ -40,6 +42,7 @@ class _SplashScreenState extends State<SplashScreen>
   late final AnimationController _controller;
   late final bool _reduceMotion;
   bool _navigated = false;
+  bool _showOnboarding = true;
 
   @override
   void initState() {
@@ -70,6 +73,8 @@ class _SplashScreenState extends State<SplashScreen>
   /// The app currently has no session restoration or authentication call, so
   /// the existing destination remains [LoginScreen].
   Future<void> _initializeApp() async {
+    final prefs = await SharedPreferences.getInstance();
+    _showOnboarding = !(prefs.getBool('onboarding_seen') ?? false);
     await Future<void>.delayed(const Duration(milliseconds: 250));
   }
 
@@ -79,7 +84,9 @@ class _SplashScreenState extends State<SplashScreen>
     Navigator.of(context).pushReplacement(
       PageRouteBuilder<void>(
         transitionDuration: SplashScreen.navigationTransition,
-        pageBuilder: (_, _, _) => const LoginScreen(),
+        pageBuilder: (_, _, _) => _showOnboarding
+            ? const OnboardingScreen()
+            : const LoginScreen(),
         transitionsBuilder: (_, animation, _, child) {
           final curved = CurvedAnimation(
             parent: animation,
@@ -159,7 +166,7 @@ class _SplashScreenState extends State<SplashScreen>
 
   List<Widget> _buildProductCards(double t, Size size) {
     final shortestSide = math.min(size.width, size.height);
-    final baseWidth = (shortestSide * 0.29).clamp(104.0, 196.0);
+    final baseWidth = (shortestSide * 0.33).clamp(108.0, 176.0);
     final fadeOut = _easeInOutCubic(
       _segment(t, _cardsFadeStart, _cardsFadeEnd),
     );
@@ -169,7 +176,7 @@ class _SplashScreenState extends State<SplashScreen>
       final entranceBegin = _cardEntranceStart + index * _cardEntranceStagger;
       final entranceEnd = entranceBegin + _cardEntranceLength;
       final entrance = _easeOutCubic(_segment(t, entranceBegin, entranceEnd));
-      final cardWidth = (baseWidth * product.sizeFactor).clamp(104.0, 212.0);
+      final cardWidth = baseWidth;
 
       final floatPhase = index * 1.9;
       final breathPhase = index * 1.35;
@@ -210,7 +217,7 @@ class _SplashScreenState extends State<SplashScreen>
           offsetY: offsetY,
           rotation: rotation,
           blurSigma: blurSigma,
-          showSubtitle: cardWidth >= 124,
+          showSubtitle: cardWidth >= 150,
         ),
       );
     });
@@ -232,7 +239,7 @@ class _SplashScreenState extends State<SplashScreen>
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(
-          'RETAILER SUPER APP',
+          'RETAILER APP',
           textAlign: TextAlign.center,
           style: TextStyle(
             color: AppColors.brandRed.withValues(alpha: 0.85),
