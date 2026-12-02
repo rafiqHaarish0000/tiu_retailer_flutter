@@ -2,5 +2,5 @@
 <resources>
     <color name="brand_red">#C8102E</color>
     <color name="brand_white">#FFFFFF</color>
-    <color name="launch_background">#FFFFFF</color>
+    <color name="launch_background">#F8FBFE</color>
 </resources>

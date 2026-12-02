@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'ui/auth/screens/login_screen.dart';
+import 'ui/splash/screens/splash_screen.dart';
 import 'theme/app_theme.dart';
 
 void main() {
@@ -62,7 +63,7 @@ class _TopitupRetailerAppState extends State<TopitupRetailerApp>
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
       themeMode: ThemeMode.light,
-      home: const LoginScreen(),
+      home: const SplashScreen(),
     );
   }
 }
