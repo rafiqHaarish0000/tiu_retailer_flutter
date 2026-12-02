@@ -42,3 +42,17 @@ android {
 flutter {
     source = "../.."
 }
+
+tasks.register("copyReleaseApk") {
+    doLast {
+        copy {
+            from(layout.buildDirectory.file("outputs/flutter-apk/app-release.apk"))
+            into(layout.buildDirectory.dir("outputs/flutter-apk"))
+            rename { "tiu-retailer-app-realease.apk" }
+        }
+    }
+}
+
+tasks.matching { it.name == "assembleRelease" }.configureEach {
+    finalizedBy("copyReleaseApk")
+}
