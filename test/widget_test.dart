@@ -28,8 +28,23 @@ void main() {
     await tester.pump();
 
     expect(find.byType(SplashScreen), findsOneWidget);
-    expect(find.text('RETAILER APP'), findsOneWidget);
-    expect(find.text('Supplier Payments'), findsOneWidget);
+    expect(
+      find.text(
+        'Topitup Retailer brings everyday services together for your business.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Blu Voucher'), findsOneWidget);
+
+    final fill = find.byKey(const ValueKey('splash_progress_fill'));
+    for (
+      var frame = 0;
+      frame < 20 && tester.getSize(fill).width == 0;
+      frame++
+    ) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(tester.getSize(fill).width, greaterThan(0));
 
     await tester.pump(
       SplashScreen.animationDuration + const Duration(milliseconds: 100),

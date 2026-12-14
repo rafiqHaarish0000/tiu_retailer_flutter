@@ -36,6 +36,10 @@ dependencies:
   cupertino_icons: ^1.0.8
   flutter_svg: ^2.0.17
   shared_preferences: ^2.5.3
+  package_info_plus: ^10.2.2
+  connectivity_plus: ^6.1.4
+  battery_plus: ^6.2.3
+  url_launcher: ^6.3.2
 
 dev_dependencies:
   flutter_test:
@@ -53,6 +57,10 @@ dev_dependencies:
 
 # The following section is specific to Flutter packages.
 flutter:
+  fonts:
+    - family: PlusJakartaSans
+      fonts:
+        - asset: assets/fonts/PlusJakartaSans.ttf
   # The following line ensures that the Material Icons font is
   # included with your application, so that you can use the icons in
   # the material Icons class.
@@ -60,6 +68,7 @@ flutter:
 
   assets:
     - assets/images/
+    - assets/splash/products/
 
   # To add assets to your application, add an assets section, like this:
   # assets:

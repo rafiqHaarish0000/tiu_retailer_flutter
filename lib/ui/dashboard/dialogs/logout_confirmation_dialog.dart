@@ -47,7 +47,8 @@ class _LogoutConfirmationDialog extends StatelessWidget {
               child: ElevatedButton.icon(
                 onPressed: () {
                   Navigator.of(context).pushAndRemoveUntil(
-                    MaterialPageRoute<void>(
+                    smoothAppRoute<void>(
+                      context,
                       builder: (_) => const LoginScreen(),
                     ),
                     (route) => false,

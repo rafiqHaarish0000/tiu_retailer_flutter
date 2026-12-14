@@ -1,102 +1,87 @@
 import 'package:flutter/material.dart';
 
-/// Where a product card sits in the splash composition.
-enum SplashProductSlot {
-  topLeft,
-  topRight,
-  middleLeft,
-  middleRight,
-  bottomLeft,
-  bottomRight,
-}
-
-/// Presentation data for one product shown orbiting the main brand.
-///
-/// The products, icons and colours mirror the real dashboard services in
-/// `lib/ui/dashboard/data/dashboard_services.dart` so the splash never shows a
-/// service the retailer cannot actually use.
 @immutable
 class SplashProduct {
   const SplashProduct({
-    required this.title,
-    required this.subtitle,
-    required this.icon,
-    required this.foreground,
-    required this.background,
-    required this.slot,
-    this.sizeFactor = 1,
-    this.tiltDegrees = 0,
+    required this.id,
+    required this.name,
+    required this.asset,
+    required this.accent,
+    required this.orbitIndex,
+    required this.delayMs,
   });
 
-  final String title;
-  final String subtitle;
-  final IconData icon;
-  final Color foreground;
-  final Color background;
-  final SplashProductSlot slot;
-  final double sizeFactor;
-  final double tiltDegrees;
+  final String id;
+  final String name;
+  final String asset;
+  final Color accent;
+  final int orbitIndex;
+  final int delayMs;
 }
 
 const splashProducts = <SplashProduct>[
   SplashProduct(
-    title: 'Supplier Payments',
-    subtitle: 'Vendor payout',
-    icon: Icons.local_shipping_outlined,
-    foreground: Color(0xFF1769E8),
-    background: Color(0xFFEAF3FF),
-    slot: SplashProductSlot.topLeft,
-    sizeFactor: 1,
-    tiltDegrees: -5,
+    id: 'blu_voucher',
+    name: 'Blu Voucher',
+    asset: 'assets/splash/products/blu_voucher.webp',
+    accent: Color(0xFFC8102E),
+    orbitIndex: 0,
+    delayMs: 250,
   ),
   SplashProduct(
-    title: 'Wholesaler Payments',
-    subtitle: 'Settlements',
-    icon: Icons.domain_outlined,
-    foreground: Color(0xFFE13636),
-    background: Color(0xFFFFE8E8),
-    slot: SplashProductSlot.topRight,
-    sizeFactor: 1.08,
-    tiltDegrees: 4,
+    id: 'mtn',
+    name: 'MTN',
+    asset: 'assets/splash/products/mtn.jpg',
+    accent: Color(0xFF174A9C),
+    orbitIndex: 1,
+    delayMs: 375,
   ),
   SplashProduct(
-    title: 'Transfer to Wallet',
-    subtitle: 'Float transfer',
-    icon: Icons.account_balance_wallet_outlined,
-    foreground: Color(0xFFE57800),
-    background: Color(0xFFFFF8DE),
-    slot: SplashProductSlot.middleLeft,
-    sizeFactor: 0.92,
-    tiltDegrees: -4,
+    id: 'cell_c',
+    name: 'Cell C',
+    asset: 'assets/splash/products/cell_c.jpg',
+    accent: Color(0xFFE52829),
+    orbitIndex: 2,
+    delayMs: 500,
   ),
   SplashProduct(
-    title: 'Top It Up Voucher',
-    subtitle: 'Prepaid PINs',
-    icon: Icons.confirmation_number_outlined,
-    foreground: Color(0xFF8B25F5),
-    background: Color(0xFFF5ECFF),
-    slot: SplashProductSlot.middleRight,
-    sizeFactor: 1.04,
-    tiltDegrees: 5,
+    id: 'voucher',
+    name: 'Voucher',
+    asset: 'assets/splash/products/topitup_voucher.png',
+    accent: Color(0xFF1664C6),
+    orbitIndex: 3,
+    delayMs: 625,
   ),
   SplashProduct(
-    title: 'Account Payments',
-    subtitle: 'Instant EFT',
-    icon: Icons.account_balance_outlined,
-    foreground: Color(0xFFB56A00),
-    background: Color(0xFFFFF8DE),
-    slot: SplashProductSlot.bottomLeft,
-    sizeFactor: 1,
-    tiltDegrees: 3,
+    id: 'ringas',
+    name: 'Ringas',
+    asset: 'assets/splash/products/ringas.png',
+    accent: Color(0xFFD7337D),
+    orbitIndex: 4,
+    delayMs: 750,
   ),
   SplashProduct(
-    title: 'Money Transfers',
-    subtitle: 'Remittance',
-    icon: Icons.public_outlined,
-    foreground: Color(0xFF15934B),
-    background: Color(0xFFE8FAEF),
-    slot: SplashProductSlot.bottomRight,
-    sizeFactor: 0.88,
-    tiltDegrees: -4,
+    id: 'quickbus',
+    name: 'QuickBus',
+    asset: 'assets/splash/products/quickbus.webp',
+    accent: Color(0xFF1965A9),
+    orbitIndex: 5,
+    delayMs: 875,
+  ),
+  SplashProduct(
+    id: 'visa_card',
+    name: 'Visa Card',
+    asset: 'assets/splash/products/visa_card.png',
+    accent: Color(0xFF8B2677),
+    orbitIndex: 6,
+    delayMs: 1000,
+  ),
+  SplashProduct(
+    id: 'voip',
+    name: 'VoIP',
+    asset: 'assets/splash/products/voip.png',
+    accent: Color(0xFF13AFA2),
+    orbitIndex: 7,
+    delayMs: 1125,
   ),
 ];

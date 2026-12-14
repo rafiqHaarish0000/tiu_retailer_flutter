@@ -5,6 +5,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:tiu_retailer_flutter/ui/auth/screens/login_screen.dart';
 import 'package:tiu_retailer_flutter/ui/auth/widgets/pin_controls.dart';
 import 'package:tiu_retailer_flutter/ui/auth/widgets/premium_pin_cards.dart';
+import 'package:tiu_retailer_flutter/ui/auth/widgets/retailer_status_app_bar.dart';
+import 'package:tiu_retailer_flutter/ui/auth/widgets/service_promo_carousel.dart';
+import 'package:tiu_retailer_flutter/ui/dashboard/screens/dashboard_screen.dart';
+import 'package:tiu_retailer_flutter/ui/navigation/app_routes.dart';
 
 void main() {
   Future<void> showLogin(
@@ -42,6 +46,7 @@ void main() {
     const Size(320, 568),
     const Size(360, 640),
     const Size(375, 667),
+    const Size(360, 800),
     const Size(390, 844),
     const Size(393, 852),
     const Size(412, 915),
@@ -65,26 +70,70 @@ void main() {
         4,
         (index) => tester.getRect(find.byKey(ValueKey('pin-card-$index'))),
       );
-      expect(cardRects.map((rect) => rect.width).toSet(), hasLength(1));
-      expect(cardRects.first.height, 56);
+      for (final rect in cardRects.skip(1)) {
+        expect(rect.width, closeTo(cardRects.first.width, .01));
+      }
+      expect(cardRects.first.height, 52);
+      final statusBar = find.byType(RetailerStatusAppBar);
+      expect(statusBar, findsOneWidget);
+      expect(tester.getSize(statusBar).width, size.width);
+      expect(
+        tester.widget<RetailerStatusAppBar>(statusBar).preferredSize.height,
+        64,
+      );
+      expect(tester.getSize(statusBar).height, 64 + 44);
+      final logo = find.byWidgetPredicate(
+        (widget) =>
+            widget is Image &&
+            widget.image is AssetImage &&
+            (widget.image as AssetImage).assetName ==
+                'assets/images/topitup_logo.png',
+      );
+      expect(
+        tester.getRect(logo).top,
+        greaterThanOrEqualTo(tester.getRect(statusBar).bottom),
+      );
       final eyeRect = tester.getRect(find.byType(PinVisibilityButton));
       expect(eyeRect.width, greaterThanOrEqualTo(48));
       expect(eyeRect.right, lessThanOrEqualTo(size.width));
       expect(cardRects.last.right, lessThan(eyeRect.left));
-      final firstKey = tester.getRect(find.byKey(const ValueKey('pin-key-1')));
-      final lastKey = tester.getRect(find.byKey(const ValueKey('pin-key-3')));
-      expect(cardRects.first.left, closeTo(firstKey.left, .01));
-      expect(eyeRect.right, closeTo(lastKey.right, .01));
       for (final element in find.byType(TactilePinKey).evaluate()) {
         final rect = tester.getRect(find.byWidget(element.widget));
         expect(rect.height, greaterThanOrEqualTo(48));
         expect(rect.width, greaterThanOrEqualTo(48));
       }
-      if (size.height >= 667) {
+      if (size.height >= 792) {
         expect(find.byType(SingleChildScrollView), findsNothing);
+        expect(
+          tester.getRect(find.byType(ServicePromoCarousel)).bottom,
+          lessThanOrEqualTo(size.height - 34),
+        );
+      } else {
+        expect(find.byType(SingleChildScrollView), findsOneWidget);
       }
     });
   }
+
+  testWidgets('phone login shows a taller banner without scrolling', (
+    tester,
+  ) async {
+    await showLogin(
+      tester,
+      size: const Size(360, 800),
+      padding: const EdgeInsets.only(top: 24),
+    );
+    expect(tester.takeException(), isNull);
+    expect(find.byType(SingleChildScrollView), findsNothing);
+    expect(
+      tester.getSize(find.byType(ServicePromoCarousel)).height,
+      greaterThanOrEqualTo(140),
+    );
+    final banner = tester.getRect(find.byType(PageView));
+    final heading = tester.getRect(find.text('Discover more'));
+    final caption = tester.getRect(find.text('Made for your business'));
+    expect(heading.left, closeTo(banner.left, 1));
+    expect(caption.right, closeTo(banner.right, 1));
+  });
 
   testWidgets(
     'PIN input is capped, masked, deleted and cleared without auto-submit',
@@ -210,7 +259,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('unconfigured authentication never opens the dashboard', (
+  testWidgets('demo PIN requires verification before dashboard', (
     tester,
   ) async {
     await showLogin(tester);
@@ -223,12 +272,44 @@ void main() {
         matching: find.byType(InkWell),
       ),
     );
-    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 1100));
+    await tester.pump(const Duration(milliseconds: 900));
     expect(find.byType(LoginScreen), findsOneWidget);
-    expect(
-      find.textContaining('PIN sign-in is not available yet.'),
-      findsOneWidget,
+    expect(find.text("Verify it's you."), findsOneWidget);
+    expect(find.text('Verify & continue'), findsOneWidget);
+    for (final digit in ['5', '6', '7', '8', '9', '0']) {
+      await tester.tap(find.byKey(ValueKey('verification-key-$digit')));
+      await tester.pump();
+    }
+    expect(find.text('6 of 6'), findsOneWidget);
+    await tester.tap(find.text('Verify & continue'));
+    await tester.pump(const Duration(milliseconds: 950));
+    await tester.pump(const Duration(milliseconds: 700));
+    expect(find.text("You're verified!"), findsOneWidget);
+    expect(find.byType(LoginScreen), findsOneWidget);
+    expect(find.text('Continue to dashboard'), findsNothing);
+    await tester.pump(const Duration(milliseconds: 2500));
+    final activeReveal = find.byWidgetPredicate(
+      (widget) =>
+          widget is ClipPath &&
+          widget.clipper is CircularRevealClipper &&
+          (widget.clipper! as CircularRevealClipper).progress > 0 &&
+          (widget.clipper! as CircularRevealClipper).progress < 1,
     );
+    for (
+      var frame = 0;
+      frame < 30 && activeReveal.evaluate().isEmpty;
+      frame++
+    ) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(activeReveal, findsOneWidget);
+    expect(find.byType(LoginScreen), findsOneWidget);
+    for (var frame = 0; frame < 50; frame++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(find.byType(DashboardScreen), findsOneWidget);
+    expect(find.byType(LoginScreen), findsNothing);
     expect(tester.takeException(), isNull);
   });
 }

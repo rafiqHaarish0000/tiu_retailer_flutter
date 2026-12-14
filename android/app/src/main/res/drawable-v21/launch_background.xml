@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Plain branded window while the Flutter engine starts. The animated
-     splash screen is rendered by Flutter itself. -->
+<!-- Visible immediately while the Flutter engine starts. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:drawable="@color/launch_background" />
+    <item android:gravity="center" android:drawable="@drawable/launch_retailer_logo" />
 </layer-list>

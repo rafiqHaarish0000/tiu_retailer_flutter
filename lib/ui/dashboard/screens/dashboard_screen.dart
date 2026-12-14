@@ -1,9 +1,16 @@
 import 'dart:async';
+import 'dart:math' as math;
+import 'dart:ui';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../theme/app_colors.dart';
+import '../../navigation/app_routes.dart';
 import '../../auth/screens/login_screen.dart';
+import '../../auth/widgets/retailer_status_app_bar.dart';
 import '../../modules/account_payments/screens/account_payments_screen.dart';
 import '../../modules/commissions_and_invoices/screens/commissions_and_invoices_screen.dart';
 import '../../modules/deposit_history/screens/deposit_history_screen.dart';
@@ -33,6 +40,7 @@ part '../dialogs/logout_confirmation_dialog.dart';
 part '../dialogs/store_details_dialog.dart';
 part '../dialogs/account_summary_dialog.dart';
 part '../data/dashboard_services.dart';
+part '../data/dashboard_demo_balances.dart';
 part '../widgets/dashboard_chrome.dart';
 part '../../bottom_navigation/screens/home_screen.dart';
 
@@ -47,6 +55,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
   int _selectedTab = 0;
   int _supplierFlow = 0;
   Widget? _activeService;
+  bool _balanceVisible = false;
+  bool _storeSheetOpen = false;
+  final _DashboardDemoBalances? _demoBalances = kDebugMode
+      ? _DashboardDemoBalances()
+      : null;
+
+  void _setStoreSheetOpen(bool value) =>
+      setState(() => _storeSheetOpen = value);
   final ScrollController _homeScrollController = ScrollController();
 
   @override
@@ -125,42 +141,131 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
+    final showHome = _activeService == null && _selectedTab == 0;
+    final currentPage =
+        _activeService ??
+        (_selectedTab == 1
+            ? _PayToWholesalerPage(onBack: _goHome)
+            : _selectedTab == 2
+            ? _buildSupplierFlow()
+            : _buildTabComingSoon(_tabTitle(_selectedTab)));
+    final pageKey = _activeService != null
+        ? ObjectKey(_activeService)
+        : ValueKey('tab-$_selectedTab-flow-$_supplierFlow');
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final navigationClearance = keyboardOpen
+        ? 0.0
+        : 100 + MediaQuery.paddingOf(context).bottom;
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F8FC),
+      backgroundColor: const Color(0xFFF3F4F6),
+      appBar: kDebugMode
+          ? RetailerStatusAppBar.clientDemo
+          : const RetailerStatusAppBar(),
       body: SafeArea(
         bottom: false,
         child: Stack(
           children: [
             Column(
               children: [
-                _buildHeader(context),
+                RouteComponentEntrance(
+                  delay: const Duration(milliseconds: 60),
+                  child: _buildHeader(context),
+                ),
                 Expanded(
-                  child: _activeService != null
-                      ? _activeService!
-                      : _selectedTab == 0
-                      ? _HomeScreen(
+                  child: Stack(
+                    children: [
+                      Offstage(
+                        offstage: !showHome,
+                        child: _HomeScreen(
                           services: _services,
                           onServiceTap: _openServiceEntry,
                           scrollController: _homeScrollController,
-                        )
-                      : _selectedTab == 1
-                      ? _PayToWholesalerPage(onBack: _goHome)
-                      : _selectedTab == 2
-                      ? _buildSupplierFlow()
-                      : _buildTabComingSoon(_tabTitle(_selectedTab)),
+                          balanceVisible: _balanceVisible,
+                          demoBalances: _demoBalances,
+                          onBalanceVisibilityChanged: (visible) =>
+                              setState(() => _balanceVisible = visible),
+                        ),
+                      ),
+                      Positioned.fill(
+                        bottom: navigationClearance,
+                        child: AnimatedSwitcher(
+                          duration: reduceMotion
+                              ? Duration.zero
+                              : const Duration(milliseconds: 430),
+                          switchInCurve: Curves.easeOutCubic,
+                          switchOutCurve: Curves.easeInCubic,
+                          transitionBuilder: (child, animation) =>
+                              FadeTransition(
+                                opacity: animation,
+                                child: SlideTransition(
+                                  position: Tween<Offset>(
+                                    begin: const Offset(.025, 0),
+                                    end: Offset.zero,
+                                  ).animate(animation),
+                                  child: child,
+                                ),
+                              ),
+                          child: showHome
+                              ? const SizedBox.expand(
+                                  key: ValueKey('home-route-placeholder'),
+                                )
+                              : KeyedSubtree(key: pageKey, child: currentPage),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),
-            if (_activeService == null && _selectedTab == 0)
-              const Positioned(
+            if (!keyboardOpen)
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                child: IgnorePointer(
+                  child: SizedBox(
+                    height: 100 + MediaQuery.paddingOf(context).bottom,
+                    child: Align(
+                      alignment: Alignment.bottomCenter,
+                      child: ClipRect(
+                        child: BackdropFilter(
+                          key: const ValueKey('nav-underlay-glass'),
+                          filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+                          child: Container(
+                            height: 34 + MediaQuery.paddingOf(context).bottom,
+                            decoration: const BoxDecoration(
+                              gradient: LinearGradient(
+                                begin: Alignment.topCenter,
+                                end: Alignment.bottomCenter,
+                                colors: [Color(0x00F3F4F6), Color(0xBFF3F4F6)],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            if (!keyboardOpen)
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                child: RouteComponentEntrance(
+                  child: _buildBottomNavigationBar(),
+                ),
+              ),
+            if (!keyboardOpen && _activeService == null && _selectedTab == 0)
+              Positioned(
                 right: 12,
-                bottom: 210,
-                child: _DashboardContactFab(),
+                bottom: navigationClearance + 2,
+                child: const _DashboardContactFab(),
               ),
           ],
         ),
       ),
-      bottomNavigationBar: _buildBottomNavigationBar(),
     );
   }
 

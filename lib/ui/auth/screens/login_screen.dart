@@ -1,13 +1,17 @@
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/foundation.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../dashboard/screens/dashboard_screen.dart';
+import '../../navigation/app_routes.dart';
 import '../widgets/pin_controls.dart';
 import '../widgets/premium_pin_cards.dart';
+import '../widgets/retailer_status_app_bar.dart';
 import '../widgets/service_promo_carousel.dart';
+import '../widgets/two_factor_verification_dialog.dart';
 
 /// Return normally only after server-side verification and session creation.
 /// Reject with [PinAuthenticationException] to display a safe server message.
@@ -49,7 +53,7 @@ class _LoginScreenState extends State<LoginScreen>
     WidgetsBinding.instance.addObserver(this);
     _entrance = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1500),
+      duration: const Duration(milliseconds: 1000),
     );
   }
 
@@ -100,8 +104,38 @@ class _LoginScreenState extends State<LoginScreen>
   Future<void> _login() async {
     if (_pin.length != 4 || _loading) return;
     if (widget.authenticate == null) {
-      _showMessage(
-        'PIN sign-in is not available yet. Please try again once your retailer access has been connected.',
+      if (!kDebugMode) {
+        _showMessage('PIN sign-in is not available yet.');
+        return;
+      }
+      setState(() => _loading = true);
+      await Future<void>.delayed(const Duration(milliseconds: 1100));
+      if (!mounted) return;
+      if (_pin != '1234') {
+        setState(() {
+          _loading = false;
+          _pin = '';
+          _errorSequence++;
+        });
+        _showMessage('Incorrect PIN. Please try again.');
+        return;
+      }
+      setState(() {
+        _loading = false;
+        _pin = '';
+      });
+      final verified = await TwoFactorVerificationDialog.showDemo(context);
+      if (!mounted ||
+          verified != true ||
+          ModalRoute.of(context)?.isCurrent != true) {
+        return;
+      }
+      Navigator.of(context).pushReplacement(
+        CircularRevealPageRoute<void>(
+          context: context,
+          duration: const Duration(milliseconds: 750),
+          builder: (_) => const DashboardScreen(),
+        ),
       );
       return;
     }
@@ -114,7 +148,11 @@ class _LoginScreenState extends State<LoginScreen>
       if (!mounted) return;
       _pin = '';
       Navigator.of(context).pushReplacement(
-        MaterialPageRoute<void>(builder: (_) => const DashboardScreen()),
+        CircularRevealPageRoute<void>(
+          context: context,
+          duration: const Duration(milliseconds: 750),
+          builder: (_) => const DashboardScreen(),
+        ),
       );
     } catch (error) {
       if (!mounted) return;
@@ -157,13 +195,21 @@ class _LoginScreenState extends State<LoginScreen>
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
+      isScrollControlled: true,
+      sheetAnimationStyle: const AnimationStyle(
+        duration: Duration(milliseconds: 380),
+        reverseDuration: Duration(milliseconds: 300),
+      ),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
       backgroundColor: Colors.white,
       builder: (context) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(24, 8, 24, 28),
           child: Column(
             mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
                 recovery ? 'PIN recovery' : 'Retailer support',
@@ -174,14 +220,51 @@ class _LoginScreenState extends State<LoginScreen>
                 ),
               ),
               const SizedBox(height: 12),
-              Text(
-                recovery
-                    ? 'PIN recovery is not available in this version. Your PIN cannot be reset here yet.'
-                    : 'Enter your four-digit retailer PIN using the keypad, then tap Login. Support contact details have not been configured in this version.',
-                style: const TextStyle(color: loginMuted, height: 1.5),
-              ),
+              if (recovery)
+                const Text(
+                  'Contact our support team to recover your retailer PIN.',
+                  style: TextStyle(color: loginMuted, height: 1.5),
+                )
+              else ...[
+                const Text(
+                  'Choose how you would like to reach us.',
+                  style: TextStyle(color: loginMuted, height: 1.5),
+                ),
+                const SizedBox(height: 16),
+                _LoginSupportOption(
+                  icon: Icons.call_outlined,
+                  title: 'Call support',
+                  color: const Color(0xFF2D6B9F),
+                  background: const Color(0xFFEAF3FB),
+                  onTap: () => _openSupportUri(Uri(scheme: 'tel', path: '')),
+                ),
+                const SizedBox(height: 8),
+                _LoginSupportOption(
+                  icon: Icons.chat_outlined,
+                  title: 'WhatsApp support',
+                  color: const Color(0xFF14876C),
+                  background: const Color(0xFFE6F7EF),
+                  onTap: () => _openSupportUri(Uri.parse('https://wa.me/')),
+                ),
+                const SizedBox(height: 8),
+                _LoginSupportOption(
+                  icon: Icons.email_outlined,
+                  title: 'Email support',
+                  color: loginRed,
+                  background: const Color(0xFFFCEBED),
+                  onTap: () => _openSupportUri(Uri(scheme: 'mailto')),
+                ),
+                const SizedBox(height: 8),
+                _LoginSupportOption(
+                  icon: Icons.sms_outlined,
+                  title: 'Message support',
+                  color: const Color(0xFF7157B8),
+                  background: const Color(0xFFF0EDFA),
+                  onTap: () => _openSupportUri(Uri(scheme: 'sms')),
+                ),
+              ],
               const SizedBox(height: 18),
-              TextButton(
+              OutlinedButton(
                 onPressed: () => Navigator.pop(context),
                 child: const Text('Close'),
               ),
@@ -192,144 +275,153 @@ class _LoginScreenState extends State<LoginScreen>
     );
   }
 
+  Future<void> _openSupportUri(Uri uri) async {
+    if (uri.path.isEmpty || uri.scheme == 'mailto') {
+      _showMessage('Support contact details will be added soon.');
+      return;
+    }
+    try {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    } catch (_) {
+      _showMessage('Unable to open the support app.');
+    }
+  }
+
   Widget _reveal(
     Widget child,
     int start,
     int end, {
     double y = 12,
     double scale = 1,
-  }) => LoginEntranceAnimation(
-    controller: _entrance,
-    start: start,
-    end: end,
-    offsetY: y,
-    initialScale: scale,
+  }) => AnimatedBuilder(
+    animation: _entrance,
     child: child,
+    builder: (context, child) {
+      final progress = _reduceMotion
+          ? 1.0
+          : Interval(
+              start / 1500,
+              end / 1500,
+              curve: const Cubic(.22, 1, .36, 1),
+            ).transform(_entrance.value);
+      return Opacity(
+        opacity: progress,
+        child: Transform.translate(
+          offset: Offset(0, y * (1 - progress)),
+          child: Transform.scale(
+            scale: scale + (1 - scale) * progress,
+            child: child,
+          ),
+        ),
+      );
+    },
   );
 
-  Widget _branding(ResponsiveLoginMetrics m) => SizedBox(
-    height: m.headerHeight,
-    child: Stack(
-      alignment: Alignment.topCenter,
-      children: [
-        Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            AnimatedBuilder(
-              animation: _entrance,
-              child: Image.asset(
+  Widget _branding(ResponsiveLoginMetrics m) => Stack(
+    alignment: Alignment.topCenter,
+    children: [
+      Padding(
+        padding: const EdgeInsets.only(top: 4),
+        child: _reveal(
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Image.asset(
                 'assets/images/topitup_logo.png',
                 width: m.logoWidth,
                 height: m.logoWidth * 68 / 311,
                 fit: BoxFit.contain,
                 semanticLabel: 'Top it Up',
               ),
-              builder: (context, child) {
-                final p = const Interval(
-                  0,
-                  800 / 1500,
-                  curve: Cubic(.16, 1, .3, 1),
-                ).transform(_entrance.value);
-                return ClipRect(
-                  clipper: _LogoRevealClipper(p),
-                  child: Opacity(
-                    opacity: p,
-                    child: Transform.translate(
-                      offset: Offset(-20 * (1 - p), 0),
-                      child: child,
-                    ),
-                  ),
-                );
-              },
-            ),
-            const SizedBox(height: 6),
-            _reveal(
+              const SizedBox(height: 8),
               const Text(
                 'Convenience at your fingertips',
-                style: TextStyle(color: loginMuted, fontSize: 11),
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: loginMuted,
+                  fontSize: 11,
+                  height: 1.4,
+                  letterSpacing: .3,
+                ),
               ),
-              220,
-              650,
-              y: 5,
-            ),
-          ],
+            ],
+          ),
+          0,
+          900,
+          y: 14,
+          scale: .97,
         ),
-        Positioned(
-          right: 0,
-          top: 0,
-          child: _reveal(
-            SizedBox(
-              width: 48,
-              height: 48,
-              child: IconButton(
-                tooltip: 'Help',
-                onPressed: () => _info(recovery: false),
-                icon: Container(
-                  width: 34,
-                  height: 34,
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(11),
-                    border: Border.all(color: const Color(0xFFE5E7EC)),
-                  ),
-                  child: const Icon(
-                    Icons.help_outline_rounded,
-                    color: loginMuted,
-                    size: 20,
-                  ),
+      ),
+      Positioned(
+        right: 0,
+        top: 0,
+        child: _reveal(
+          SizedBox(
+            width: 48,
+            height: 48,
+            child: IconButton(
+              tooltip: 'Help',
+              onPressed: () => _info(recovery: false),
+              icon: Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: .75),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: LoginPalette.border),
+                ),
+                child: const Icon(
+                  Icons.help_outline_rounded,
+                  color: loginMuted,
+                  size: 20,
                 ),
               ),
             ),
-            0,
-            400,
-            y: -5,
           ),
+          60,
+          660,
         ),
-      ],
-    ),
+      ),
+    ],
   );
 
-  Widget _introduction() => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 4),
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        _reveal(
-          const Row(
-            mainAxisAlignment: MainAxisAlignment.center,
+  Widget _introduction() => Column(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      _reveal(
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+          decoration: BoxDecoration(
+            color: LoginPalette.labelBackground,
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: const Row(
+            mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.lock_outline_rounded, size: 12, color: loginMuted),
+              Icon(
+                Icons.lock_outline_rounded,
+                size: 12,
+                color: LoginPalette.labelText,
+              ),
               SizedBox(width: 6),
               Flexible(
                 child: Text(
                   'SECURE RETAILER ACCESS',
-                  textAlign: TextAlign.center,
                   style: TextStyle(
-                    color: loginMuted,
-                    fontSize: 10,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 1.5,
+                    color: LoginPalette.labelText,
+                    fontSize: 9,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 1.05,
                   ),
                 ),
               ),
             ],
           ),
-          200,
-          750,
         ),
-        const SizedBox(height: 7),
-        _reveal(
-          const Text(
-            'Enter your 4-digit PIN to continue',
-            textAlign: TextAlign.center,
-            style: TextStyle(color: loginMuted, fontSize: 13),
-          ),
-          260,
-          810,
-        ),
-      ],
-    ),
+        105,
+        855,
+      ),
+    ],
   );
 
   Widget _indicators(ResponsiveLoginMetrics m) => TweenAnimationBuilder<double>(
@@ -423,7 +515,7 @@ class _LoginScreenState extends State<LoginScreen>
           children: [
             const Text(
               'Having trouble signing in?',
-              style: TextStyle(color: loginMuted, fontSize: 11),
+              style: TextStyle(color: loginMuted, fontSize: 11, height: 1.2),
             ),
             TextButton(
               onPressed: _loading ? null : () => _info(recovery: true),
@@ -445,178 +537,246 @@ class _LoginScreenState extends State<LoginScreen>
         ),
       ),
     ),
-    550,
-    1000,
+    450,
+    1050,
     y: 8,
   );
 
-  void _showPromos() => showModalBottomSheet<void>(
-    context: context,
-    showDragHandle: true,
-    builder: (context) => SafeArea(
-      child: SizedBox(
-        height: 240,
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: ServicePromoCarousel(reduceMotion: _reduceMotion),
-        ),
+  Widget _authenticationCard(ResponsiveLoginMetrics m) => _reveal(
+    Container(
+      padding: EdgeInsets.all(m.cardPadding),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: .94),
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: LoginPalette.border),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x0838212A),
+            blurRadius: 30,
+            offset: Offset(0, 8),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Text(
+            'Enter your PIN',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: loginInk,
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          SizedBox(height: m.tight ? 7 : 12),
+          _indicators(m),
+          SizedBox(height: m.tight ? 8 : 14),
+          _keypad(m),
+          SizedBox(height: m.tight ? 5 : 10),
+          _forgot(),
+          SizedBox(height: m.tight ? 5 : 10),
+          _reveal(
+            SizedBox(
+              height: 52,
+              child: AnimatedLoginButton(
+                enabled: _pin.length == 4 && !_loading,
+                loading: _loading,
+                onPressed: _login,
+                reduceMotion: _reduceMotion,
+              ),
+            ),
+            510,
+            1185,
+            scale: .98,
+          ),
+        ],
       ),
     ),
+    270,
+    1170,
+    y: 18,
+    scale: .97,
   );
 
   @override
-  Widget build(BuildContext context) => AnnotatedRegion<SystemUiOverlayStyle>(
-    value: const SystemUiOverlayStyle(
-      statusBarColor: Colors.transparent,
-      statusBarIconBrightness: Brightness.dark,
-      statusBarBrightness: Brightness.light,
-      systemNavigationBarColor: Color(0xFFF8F9FB),
-      systemNavigationBarIconBrightness: Brightness.dark,
-    ),
-    child: Scaffold(
-      backgroundColor: const Color(0xFFF8F9FB),
-      body: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final m = ResponsiveLoginMetrics(
-              constraints.maxWidth,
-              constraints.maxHeight,
-              MediaQuery.textScalerOf(context).scale(14) / 14,
-            );
-            Widget content = Padding(
-              padding: EdgeInsets.symmetric(horizontal: m.padding),
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 440),
-                  child: SizedBox(
-                    height: m.scrollAlternative
-                        ? m.minHeight
-                        : constraints.maxHeight,
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        _branding(m),
-                        const SizedBox(height: 8),
-                        _introduction(),
-                        _indicators(m),
-                        const SizedBox(height: 6),
-                        _keypad(m),
-                        _forgot(),
-                        _reveal(
-                          const SizedBox(
-                            height: 12,
-                            child: Center(
-                              child: Divider(
-                                height: 1,
-                                thickness: 1,
-                                color: Color(0xFFE2E5EA),
-                              ),
-                            ),
-                          ),
-                          600,
-                          1000,
-                          y: 0,
-                        ),
-                        _reveal(
-                          SizedBox(
-                            height: m.buttonHeight,
-                            child: AnimatedLoginButton(
-                              enabled: _pin.length == 4 && !_loading,
-                              loading: _loading,
-                              onPressed: _login,
-                              reduceMotion: _reduceMotion,
-                            ),
-                          ),
-                          650,
-                          1150,
-                          scale: .98,
-                        ),
-                        const SizedBox(height: 12),
-                        if (m.showPromos)
-                          Flexible(
-                            fit: FlexFit.loose,
-                            child: Align(
-                              alignment: Alignment.topCenter,
-                              heightFactor: 1,
-                              child: ConstrainedBox(
-                                constraints: const BoxConstraints(
-                                  maxHeight: 170,
+  Widget build(BuildContext context) {
+    final baseTheme = Theme.of(context);
+    return Theme(
+      data: baseTheme.copyWith(
+        textTheme: baseTheme.textTheme.apply(fontFamily: 'PlusJakartaSans'),
+        primaryTextTheme: baseTheme.primaryTextTheme.apply(
+          fontFamily: 'PlusJakartaSans',
+        ),
+      ),
+      child: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: const SystemUiOverlayStyle(
+          statusBarColor: Color(0xFF202327),
+          statusBarIconBrightness: Brightness.light,
+          statusBarBrightness: Brightness.dark,
+          systemNavigationBarColor: LoginPalette.background,
+          systemNavigationBarIconBrightness: Brightness.dark,
+        ),
+        child: Scaffold(
+          backgroundColor: LoginPalette.background,
+          appBar: kDebugMode && widget.authenticate == null
+              ? RetailerStatusAppBar.clientDemo
+              : const RetailerStatusAppBar(),
+          body: Stack(
+            fit: StackFit.expand,
+            children: [
+              const LoginAmbientBackground(),
+              SafeArea(
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final m = ResponsiveLoginMetrics(
+                      constraints.maxWidth,
+                      constraints.maxHeight,
+                    );
+                    final largeText =
+                        MediaQuery.textScalerOf(context).scale(1) > 1.2;
+                    final content = SizedBox(
+                      width: m.contentWidth,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          _branding(m),
+                          SizedBox(height: m.sectionGap),
+                          _introduction(),
+                          SizedBox(height: m.sectionGap),
+                          _authenticationCard(m),
+                          if (m.showPromo && !largeText) ...[
+                            SizedBox(height: m.promoTopGap),
+                            _reveal(
+                              SizedBox(
+                                height: m.promoHeight,
+                                child: ServicePromoCarousel(
+                                  reduceMotion: _reduceMotion,
                                 ),
-                                child: AnimatedBuilder(
-                                  animation: _entrance,
-                                  builder: (context, _) {
-                                    final p = const Interval(
-                                      800 / 1500,
-                                      1400 / 1500,
-                                      curve: Cubic(.16, 1, .3, 1),
-                                    ).transform(_entrance.value);
-                                    final art = const Interval(
-                                      .6,
-                                      1,
-                                      curve: Curves.easeOutCubic,
-                                    ).transform(_entrance.value);
-                                    return Opacity(
-                                      opacity: p,
-                                      child: Transform.translate(
-                                        offset: Offset(0, 12 * (1 - p)),
-                                        child: ServicePromoCarousel(
-                                          reduceMotion: _reduceMotion,
-                                          entranceProgress: art,
+                              ),
+                              570,
+                              1395,
+                              y: 16,
+                              scale: .98,
+                            ),
+                            if (m.showFooter) ...[
+                              const SizedBox(height: 4),
+                              _reveal(
+                                const Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Icon(
+                                      Icons.lock_outline_rounded,
+                                      size: 12,
+                                      color: LoginPalette.muted,
+                                    ),
+                                    SizedBox(width: 5),
+                                    Flexible(
+                                      child: Text(
+                                        'Sign in with your retailer PIN',
+                                        style: TextStyle(
+                                          color: LoginPalette.muted,
+                                          fontSize: 10,
                                         ),
                                       ),
-                                    );
-                                  },
-                                ),
-                              ),
-                            ),
-                          )
-                        else
-                          Expanded(
-                            child: Center(
-                              child: _reveal(
-                                TextButton(
-                                  onPressed: _showPromos,
-                                  child: const Text(
-                                    'Discover more with Top it Up',
-                                    style: TextStyle(
-                                      color: loginMuted,
-                                      fontSize: 12,
                                     ),
-                                  ),
+                                  ],
                                 ),
-                                800,
-                                1400,
+                                660,
+                                1260,
                               ),
-                            ),
-                          ),
-                        _reveal(
-                          const Padding(
-                            padding: EdgeInsets.only(bottom: 5),
-                            child: Text(
-                              '© 2026 Top it Up. E&OE. All Rights Reserved.',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                color: Color(0xFF969DA7),
-                                fontSize: 10,
-                              ),
-                            ),
-                          ),
-                          1050,
-                          1500,
-                          y: 0,
+                            ],
+                          ],
+                        ],
+                      ),
+                    );
+                    final padding = EdgeInsets.fromLTRB(
+                      20,
+                      m.outerTopPadding,
+                      20,
+                      m.outerBottomPadding,
+                    );
+                    final needsScroll = m.needsScroll || largeText;
+                    if (needsScroll) {
+                      return SingleChildScrollView(
+                        child: Padding(
+                          padding: padding,
+                          child: Center(child: content),
                         ),
-                      ],
-                    ),
-                  ),
+                      );
+                    }
+                    return Padding(
+                      padding: padding,
+                      child: Align(
+                        alignment: Alignment.topCenter,
+                        child: content,
+                      ),
+                    );
+                  },
                 ),
               ),
-            );
-            if (m.scrollAlternative) {
-              content = SingleChildScrollView(child: content);
-            }
-            return content;
-          },
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _LoginSupportOption extends StatelessWidget {
+  const _LoginSupportOption({
+    required this.icon,
+    required this.title,
+    required this.color,
+    required this.background,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String title;
+  final Color color;
+  final Color background;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: Colors.white,
+    borderRadius: BorderRadius.circular(14),
+    child: InkWell(
+      borderRadius: BorderRadius.circular(14),
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+        decoration: BoxDecoration(
+          border: Border.all(color: const Color(0xFFD9DFE7)),
+          borderRadius: BorderRadius.circular(14),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 42,
+              height: 42,
+              decoration: BoxDecoration(
+                color: background,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(icon, color: color, size: 22),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                title,
+                style: const TextStyle(
+                  color: loginInk,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+            const Icon(Icons.chevron_right_rounded, color: loginMuted),
+          ],
         ),
       ),
     ),
@@ -624,73 +784,67 @@ class _LoginScreenState extends State<LoginScreen>
 }
 
 class ResponsiveLoginMetrics {
-  ResponsiveLoginMetrics(double width, double height, double textScale)
-    : padding = width < 360 ? 20 : 24,
-      headerHeight = (height >= 760 ? 82 : 76) * math.max(1, textScale),
-      logoWidth = height >= 760 ? 190 : 160,
-      keyHeight = height >= 760 ? 54 : 48,
-      keyGap = height >= 760 ? 9 : 7,
-      keypadWidth = width < 360 ? 260 : 290,
-      buttonHeight = height >= 760 ? 52 : 48,
-      showPromos = height >= 720 && textScale <= 1.15,
-      scrollAlternative = height < 575 || textScale > 1.15,
-      minHeight = math.max(660, 660 * textScale);
-  final double padding,
-      headerHeight,
-      logoWidth,
-      keyHeight,
-      keyGap,
-      keypadWidth,
-      buttonHeight,
-      minHeight;
-  final bool showPromos, scrollAlternative;
+  ResponsiveLoginMetrics(double width, double height)
+    : contentWidth = (width - 40).clamp(0.0, 420.0),
+      logoWidth = height < 740
+          ? 115
+          : height < 850
+          ? 130
+          : 170,
+      sectionGap = height < 740
+          ? 4
+          : height < 850
+          ? 6
+          : 14,
+      cardPadding = height < 850 ? 12 : 18,
+      promoHeight = height < 680
+          ? 88
+          : height < 710
+          ? 118
+          : height < 850
+          ? 142
+          : 160,
+      promoTopGap = height < 740 ? 10 : 18,
+      keyHeight = height < 850 ? 48 : 50,
+      keyGap = height < 850 ? 5 : 8,
+      outerTopPadding = height < 740 ? 6 : 12,
+      outerBottomPadding = height < 850 ? 4 : 12,
+      needsScroll = height < 650,
+      showPromo = height >= 650,
+      showFooter = height >= 850,
+      tight = height < 740;
+  final double logoWidth,
+      contentWidth,
+      sectionGap,
+      cardPadding,
+      promoHeight,
+      promoTopGap;
+  final double keyHeight, keyGap, outerTopPadding, outerBottomPadding;
+  final bool needsScroll, showPromo, showFooter, tight;
+  final double keypadWidth = 420;
 }
 
-class LoginEntranceAnimation extends StatelessWidget {
-  const LoginEntranceAnimation({
-    super.key,
-    required this.controller,
-    required this.start,
-    required this.end,
-    required this.child,
-    this.offsetY = 12,
-    this.initialScale = 1,
-  });
-  final Animation<double> controller;
-  final int start, end;
-  final Widget child;
-  final double offsetY, initialScale;
+class LoginAmbientBackground extends StatelessWidget {
+  const LoginAmbientBackground({super.key});
+
   @override
-  Widget build(BuildContext context) => AnimatedBuilder(
-    animation: controller,
-    child: child,
-    builder: (context, child) {
-      final p = Interval(
-        start / 1500,
-        end / 1500,
-        curve: const Cubic(.16, 1, .3, 1),
-      ).transform(controller.value);
-      return Opacity(
-        opacity: p,
-        child: Transform.translate(
-          offset: Offset(0, offsetY * (1 - p)),
-          child: Transform.scale(
-            scale: initialScale + (1 - initialScale) * p,
-            child: child,
-          ),
+  Widget build(BuildContext context) => const DecoratedBox(
+    decoration: BoxDecoration(
+      color: LoginPalette.background,
+      gradient: RadialGradient(
+        center: Alignment(0, -.85),
+        radius: .65,
+        colors: [Color(0x50F7DCE1), Color(0x00F7DCE1)],
+      ),
+    ),
+    child: DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: RadialGradient(
+          center: Alignment(-1, .65),
+          radius: .6,
+          colors: [Color(0x50F3E5DD), Color(0x00F3E5DD)],
         ),
-      );
-    },
+      ),
+    ),
   );
-}
-
-class _LogoRevealClipper extends CustomClipper<Rect> {
-  const _LogoRevealClipper(this.progress);
-  final double progress;
-  @override
-  Rect getClip(Size size) =>
-      Rect.fromLTWH(0, 0, size.width * progress, size.height);
-  @override
-  bool shouldReclip(covariant _LogoRevealClipper oldClipper) =>
-      oldClipper.progress != progress;
 }

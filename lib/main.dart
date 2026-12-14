@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import 'ui/auth/screens/login_screen.dart';
 import 'ui/splash/screens/splash_screen.dart';
 import 'theme/app_theme.dart';
 
@@ -45,8 +44,13 @@ class _TopitupRetailerAppState extends State<TopitupRetailerApp>
       _wasBackgrounded = false;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
-        _navigatorKey.currentState?.pushAndRemoveUntil(
-          MaterialPageRoute<void>(builder: (_) => const LoginScreen()),
+        final navigator = _navigatorKey.currentState;
+        if (navigator == null) return;
+        navigator.pushAndRemoveUntil(
+          PageRouteBuilder<void>(
+            transitionDuration: Duration.zero,
+            pageBuilder: (_, _, _) => const SplashScreen(resuming: true),
+          ),
           (route) => false,
         );
       });

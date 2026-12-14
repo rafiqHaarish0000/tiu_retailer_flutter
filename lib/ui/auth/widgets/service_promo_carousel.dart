@@ -24,7 +24,7 @@ class _ServicePromoCarouselState extends State<ServicePromoCarousel> {
       label: 'SUPPLIER PAYMENTS',
       headline: 'Pay smarter.\nGrow faster.',
       description: 'Explore supplier payment services.',
-      colors: [Color(0xFF174F3E), Color(0xFF248567)],
+      colors: [LoginPalette.promoStart, LoginPalette.promoEnd],
       kind: IllustrationKind.wallet,
     ),
     (
@@ -62,19 +62,33 @@ class _ServicePromoCarouselState extends State<ServicePromoCarousel> {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       const Padding(
-        padding: EdgeInsets.only(bottom: 8),
-        child: Text(
-          'Discover more with Top it Up',
-          style: TextStyle(
-            color: loginInk,
-            fontSize: 12,
-            fontWeight: FontWeight.w600,
-          ),
+        padding: EdgeInsets.only(bottom: 6),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                'Discover more',
+                style: TextStyle(
+                  color: loginInk,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+            SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                'Made for your business',
+                textAlign: TextAlign.right,
+                style: TextStyle(color: LoginPalette.muted, fontSize: 10),
+              ),
+            ),
+          ],
         ),
       ),
       Expanded(
         child: ClipRRect(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(19),
           child: PageView.builder(
             controller: _controller,
             itemCount: _promos.length,
@@ -87,54 +101,95 @@ class _ServicePromoCarouselState extends State<ServicePromoCarousel> {
                   : Curves.easeOutCubic.transform(widget.entranceProgress);
               return LayoutBuilder(
                 builder: (context, constraints) {
-                  final compact = constraints.maxHeight < 145;
+                  final compact = constraints.maxHeight < 85;
+                  final medium = constraints.maxHeight < 120;
                   return Container(
                     decoration: BoxDecoration(
                       gradient: LinearGradient(colors: promo.colors),
                     ),
-                    padding: EdgeInsets.all(compact ? 10 : 14),
+                    padding: EdgeInsets.symmetric(
+                      horizontal: compact
+                          ? 8
+                          : medium
+                          ? 12
+                          : 17,
+                      vertical: compact
+                          ? 5
+                          : medium
+                          ? 8
+                          : 17,
+                    ),
                     child: Row(
                       children: [
                         Expanded(
                           flex: 6,
                           child: Opacity(
                             opacity: .4 + visibility * .6,
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  promo.label,
-                                  style: TextStyle(
-                                    color: Colors.white.withValues(alpha: .8),
-                                    fontSize: compact ? 8 : 9,
-                                    fontWeight: FontWeight.w700,
-                                    letterSpacing: 1.2,
-                                  ),
-                                ),
-                                const SizedBox(height: 5),
-                                Text(
-                                  promo.headline,
-                                  style: TextStyle(
-                                    color: Colors.white,
-                                    fontSize: compact ? 16 : 19,
-                                    fontWeight: FontWeight.w800,
-                                    height: 1.05,
-                                    letterSpacing: -.4,
-                                  ),
-                                ),
-                                if (!compact) ...[
-                                  const SizedBox(height: 5),
-                                  Text(
-                                    promo.description,
-                                    style: TextStyle(
-                                      color: Colors.white.withValues(alpha: .8),
-                                      fontSize: 10,
-                                      height: 1.2,
-                                    ),
-                                  ),
-                                ],
-                              ],
+                            child: Padding(
+                              padding: const EdgeInsets.only(right: 6),
+                              child: Builder(
+                                builder: (context) {
+                                  final copy = Column(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        promo.label,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          color: Colors.white.withValues(
+                                            alpha: .8,
+                                          ),
+                                          fontSize: 9,
+                                          fontWeight: FontWeight.w700,
+                                          letterSpacing: 1.2,
+                                        ),
+                                      ),
+                                      SizedBox(height: medium ? 3 : 5),
+                                      Text(
+                                        promo.headline,
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          color: Colors.white,
+                                          fontSize: compact
+                                              ? 14
+                                              : medium
+                                              ? 16
+                                              : 20,
+                                          fontWeight: FontWeight.w800,
+                                          height: 1.16,
+                                          letterSpacing: -.6,
+                                        ),
+                                      ),
+                                      if (!compact) ...[
+                                        SizedBox(height: medium ? 3 : 5),
+                                        Text(
+                                          promo.description,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            color: Colors.white.withValues(
+                                              alpha: .8,
+                                            ),
+                                            fontSize: medium ? 9 : 10,
+                                            height: 1.2,
+                                          ),
+                                        ),
+                                      ],
+                                    ],
+                                  );
+                                  return compact
+                                      ? FittedBox(
+                                          fit: BoxFit.scaleDown,
+                                          alignment: Alignment.centerLeft,
+                                          child: copy,
+                                        )
+                                      : copy;
+                                },
+                              ),
                             ),
                           ),
                         ),
@@ -170,41 +225,41 @@ class _ServicePromoCarouselState extends State<ServicePromoCarousel> {
         ),
       ),
       SizedBox(
-        height: 24,
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: List.generate(
-            3,
-            (index) => Semantics(
-              button: true,
-              label: 'Show ${_promos[index].label} banner',
-              selected: _page.round() == index,
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () => _controller.animateToPage(
-                  index,
-                  duration: Duration(
-                    milliseconds: widget.reduceMotion ? 1 : 450,
-                  ),
-                  curve: Curves.easeOutCubic,
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 6,
-                    vertical: 9,
-                  ),
-                  child: AnimatedContainer(
+        height: 16,
+        child: Padding(
+          padding: const EdgeInsets.only(top: 7),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: List.generate(
+              3,
+              (index) => Semantics(
+                button: true,
+                label: 'Show ${_promos[index].label} banner',
+                selected: _page.round() == index,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => _controller.animateToPage(
+                    index,
                     duration: Duration(
-                      milliseconds: widget.reduceMotion ? 0 : 250,
+                      milliseconds: widget.reduceMotion ? 1 : 450,
                     ),
-                    curve: Curves.easeInOut,
-                    width: _page.round() == index ? 20 : 6,
-                    height: 6,
-                    decoration: BoxDecoration(
-                      color: _page.round() == index
-                          ? loginRed
-                          : const Color(0xFFD7DBE1),
-                      borderRadius: BorderRadius.circular(4),
+                    curve: Curves.easeOutCubic,
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    child: AnimatedContainer(
+                      duration: Duration(
+                        milliseconds: widget.reduceMotion ? 0 : 250,
+                      ),
+                      curve: Curves.easeInOut,
+                      width: _page.round() == index ? 20 : 6,
+                      height: 6,
+                      decoration: BoxDecoration(
+                        color: _page.round() == index
+                            ? loginRed
+                            : const Color(0xFFD7DBE1),
+                        borderRadius: BorderRadius.circular(4),
+                      ),
                     ),
                   ),
                 ),

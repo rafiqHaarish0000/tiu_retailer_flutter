@@ -2,343 +2,542 @@ part of '../screens/dashboard_screen.dart';
 
 class _DashboardContactFab extends StatelessWidget {
   const _DashboardContactFab();
-
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(5),
-    decoration: BoxDecoration(
-      color: Colors.white,
+  Widget build(BuildContext context) => Material(
+    color: Colors.transparent,
+    child: InkWell(
       borderRadius: BorderRadius.circular(15),
-      border: Border.all(color: const Color(0xFFDCE5EF)),
-      boxShadow: const [
-        BoxShadow(
-          color: Color(0x1A1E3854),
-          blurRadius: 7,
-          offset: Offset(0, 2),
+      onTap: () => showModalBottomSheet<void>(
+        context: context,
+        showDragHandle: true,
+        isScrollControlled: true,
+        backgroundColor: Colors.white,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
         ),
-      ],
-    ),
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        _ContactButton(
-          icon: Icons.phone,
-          color: const Color(0xFF2864F0),
-          background: const Color(0xFFEAF2FF),
-          onTap: () {},
+        builder: (context) => SafeArea(
+          child: SingleChildScrollView(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Text(
+                    'Help & support',
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w800,
+                      color: _dashInk,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  const Text(
+                    'Choose how you would like to reach us.',
+                    style: TextStyle(color: _dashMuted, fontSize: 12),
+                  ),
+                  const SizedBox(height: 18),
+                  const _SupportOption(
+                    icon: Icons.phone_in_talk_outlined,
+                    title: 'Call support',
+                    color: Color(0xFF2D6B9F),
+                    background: Color(0xFFEAF3FB),
+                  ),
+                  const SizedBox(height: 9),
+                  const _SupportOption(
+                    icon: Icons.forum_outlined,
+                    title: 'Live chat',
+                    color: Color(0xFF14876C),
+                    background: Color(0xFFE6F7EF),
+                  ),
+                  const SizedBox(height: 9),
+                  const _SupportOption(
+                    icon: Icons.alternate_email_rounded,
+                    title: 'Email support',
+                    color: _dashRed,
+                    background: Color(0xFFFCEBED),
+                  ),
+                  const SizedBox(height: 18),
+                  FilledButton(
+                    onPressed: () => Navigator.pop(context),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: const Color(0xFF202938),
+                      foregroundColor: Colors.white,
+                      minimumSize: const Size.fromHeight(48),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(13),
+                      ),
+                    ),
+                    child: const Text('Done'),
+                  ),
+                ],
+              ),
+            ),
+          ),
         ),
-        const SizedBox(height: 4),
-        _ContactButton(
-          icon: Icons.chat,
-          color: const Color(0xFF168B68),
-          background: const Color(0xFFE8FFF6),
-          onTap: () {},
+      ),
+      child: Container(
+        width: 44,
+        height: 44,
+        decoration: BoxDecoration(
+          color: const Color(0xFF20242C),
+          borderRadius: BorderRadius.circular(15),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x2E000000),
+              blurRadius: 14,
+              offset: Offset(0, 5),
+            ),
+          ],
         ),
-        const SizedBox(height: 4),
-        _ContactButton(
-          icon: Icons.mail,
-          color: AppColors.brandRed,
-          background: const Color(0xFFFFEEF1),
-          onTap: () {},
+        child: const Icon(
+          Icons.headset_mic_outlined,
+          color: Colors.white,
+          size: 22,
         ),
-      ],
+      ),
     ),
   );
 }
 
-class _ContactButton extends StatelessWidget {
-  const _ContactButton({
+class _SupportOption extends StatelessWidget {
+  const _SupportOption({
     required this.icon,
+    required this.title,
     required this.color,
     required this.background,
-    required this.onTap,
   });
   final IconData icon;
+  final String title;
   final Color color;
   final Color background;
-  final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => Material(
-    color: background,
-    borderRadius: BorderRadius.circular(11),
-    child: InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(11),
-      child: SizedBox(
-        width: 40,
-        height: 40,
-        child: Icon(icon, color: color, size: 20),
-      ),
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      border: Border.all(color: const Color(0xFFD9DFE7)),
+      borderRadius: BorderRadius.circular(14),
+    ),
+    child: Row(
+      children: [
+        Container(
+          width: 48,
+          height: 48,
+          decoration: BoxDecoration(
+            color: background,
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Icon(icon, color: color, size: 23),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: const TextStyle(
+                  color: _dashInk,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 2),
+              const Text(
+                'Not configured yet',
+                style: TextStyle(color: _dashMuted, fontSize: 11),
+              ),
+            ],
+          ),
+        ),
+        const Icon(
+          Icons.chevron_right_rounded,
+          color: Color(0xFF9AA4B2),
+          size: 18,
+        ),
+      ],
     ),
   );
 }
 
 extension _DashboardChrome on _DashboardScreenState {
-  Widget _buildTabComingSoon(String title) {
-    return Center(
-      child: Text(
-        '$title\nComing Soon',
-        textAlign: TextAlign.center,
-        style: const TextStyle(
-          color: Color(0xFF1E2A40),
-          fontSize: 22,
-          fontWeight: FontWeight.w700,
-          height: 1.5,
+  Widget _buildTabComingSoon(String title) => Center(
+    child: Text(
+      '$title\nComing Soon',
+      textAlign: TextAlign.center,
+      style: const TextStyle(
+        color: _dashInk,
+        fontSize: 22,
+        fontWeight: FontWeight.w700,
+      ),
+    ),
+  );
+  String _tabTitle(int index) => switch (index) {
+    1 => 'Pay',
+    2 => 'Order',
+    3 => 'Balance',
+    4 => 'Account',
+    _ => 'Home',
+  };
+
+  Widget _buildHeader(BuildContext context) => Container(
+    padding: const EdgeInsets.fromLTRB(16, 8, 16, 9),
+    color: const Color(0xFFF3F4F6),
+    child: Row(
+      children: [
+        Container(
+          width: 42,
+          height: 42,
+          decoration: BoxDecoration(
+            color: _dashRed,
+            borderRadius: BorderRadius.circular(14),
+          ),
+          alignment: Alignment.center,
+          child: const Text(
+            'Top\nit Up',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: 13,
+              fontWeight: FontWeight.w800,
+              height: .85,
+            ),
+          ),
         ),
-      ),
-    );
-  }
-
-  String _tabTitle(int index) {
-    switch (index) {
-      case 1:
-        return 'Pay to Wholesaler';
-      case 2:
-        return 'Quick Transfer';
-      case 3:
-        return 'Balance';
-      case 4:
-        return 'Account';
-      default:
-        return 'Home';
-    }
-  }
-
-  Widget _buildHeader(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(12, 8, 12, 7),
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        border: Border(bottom: BorderSide(color: Color(0xFFE1E8F0))),
-      ),
-      child: Column(
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 42,
-                height: 42,
+        const SizedBox(width: 8),
+        Expanded(
+          child: Material(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(14),
+            child: InkWell(
+              onTap: () {
+                HapticFeedback.selectionClick();
+                _showStoreDetails(context);
+              },
+              borderRadius: BorderRadius.circular(14),
+              child: Container(
+                height: 50,
+                padding: const EdgeInsets.symmetric(horizontal: 8),
                 decoration: BoxDecoration(
-                  color: AppColors.brandRed,
-                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: const Color(0xFFD7DEE7)),
+                  borderRadius: BorderRadius.circular(14),
                 ),
-                child: const Center(
-                  child: Text(
-                    'Top\nit Up',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w800,
-                      height: .9,
+                child: Row(
+                  children: [
+                    Container(
+                      width: 30,
+                      height: 30,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFCEBED),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: const Icon(
+                        Icons.storefront_outlined,
+                        color: _dashRed,
+                        size: 16,
+                      ),
                     ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 9),
-              Expanded(
-                child: Container(
-                  height: 34,
-                  padding: const EdgeInsets.symmetric(horizontal: 11),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFF2F6FA),
-                    borderRadius: BorderRadius.circular(7),
-                    border: Border.all(color: const Color(0xFFD9E2EC)),
-                  ),
-                  child: const Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          'Demo Test Account [PTG999]',
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontWeight: FontWeight.w600,
-                            fontSize: 13,
+                    const SizedBox(width: 8),
+                    const Expanded(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Current store',
+                            style: TextStyle(
+                              color: _dashMuted,
+                              fontSize: 10,
+                              fontWeight: FontWeight.w400,
+                            ),
                           ),
+                          SizedBox(height: 2),
+                          Text(
+                            'Demo Test Account',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: _dashInk,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Container(
+                      width: 22,
+                      height: 22,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF0F3F6),
+                        borderRadius: BorderRadius.circular(7),
+                      ),
+                      child: AnimatedRotation(
+                        turns: _storeSheetOpen ? .5 : 0,
+                        duration: const Duration(milliseconds: 250),
+                        child: const Icon(
+                          Icons.keyboard_arrow_down_rounded,
+                          color: Color(0xFF354152),
+                          size: 15,
                         ),
                       ),
-                      Icon(Icons.check, color: Color(0xFF159B78), size: 18),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(width: 8),
-              _headerButton(
-                Icons.credit_card_outlined,
-                const Color(0xFF3F43EE),
-                onTap: () => _showAccountSummary(context),
-              ),
-              const SizedBox(width: 6),
-              _headerButton(
-                Icons.power_settings_new,
-                AppColors.brandRed,
-                onTap: () => _showLogoutConfirmation(context),
-              ),
-            ],
+            ),
           ),
-          const SizedBox(height: 5),
-          const Text(
-            '#Stores in Group: 1',
-            style: TextStyle(color: Color(0xFF8498B6), fontSize: 10),
+        ),
+        const SizedBox(width: 8),
+        Material(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(14),
+          child: InkWell(
+            onTap: () => ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('No notifications available.')),
+            ),
+            borderRadius: BorderRadius.circular(14),
+            child: Container(
+              width: 48,
+              height: 48,
+              decoration: BoxDecoration(
+                border: Border.all(color: const Color(0xFFDCE1E8)),
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: const Icon(
+                Icons.notifications_none_rounded,
+                color: Color(0xFF354152),
+                size: 18,
+              ),
+            ),
           ),
-        ],
-      ),
-    );
-  }
+        ),
+      ],
+    ),
+  );
 
-  Widget _headerButton(IconData icon, Color color, {VoidCallback? onTap}) {
-    final button = Container(
-      width: 36,
-      height: 34,
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: .1),
-        borderRadius: BorderRadius.circular(9),
-        border: Border.all(color: const Color(0xFFDDE5EE)),
-      ),
-      child: Icon(icon, color: color, size: 19),
-    );
-
-    return onTap == null
-        ? button
-        : GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: onTap,
-            child: button,
-          );
-  }
-
-  void _showAccountSummary(BuildContext context) {
-    showDialog<void>(
+  Future<void> _showStoreDetails(BuildContext context) async {
+    if (_storeSheetOpen) return;
+    _setStoreSheetOpen(true);
+    await showModalBottomSheet<void>(
       context: context,
-      barrierColor: const Color(0x990D1220),
-      builder: (context) => const _AccountSummaryDialog(),
-    );
-  }
-
-  void _showStoreDetails(BuildContext context) {
-    showDialog<void>(
-      context: context,
-      barrierColor: const Color(0x990D1220),
+      isScrollControlled: true,
+      showDragHandle: true,
       builder: (context) => const _StoreDetailsDialog(),
     );
+    if (mounted) _setStoreSheetOpen(false);
   }
 
-  void _showLogoutConfirmation(BuildContext context) {
-    showDialog<void>(
-      context: context,
-      barrierColor: const Color(0x990D1220),
-      builder: (context) => const _LogoutConfirmationDialog(),
-    );
-  }
+  void _showLogoutConfirmation(BuildContext context) => showDialog<void>(
+    context: context,
+    barrierColor: const Color(0x990D1220),
+    builder: (context) => const _LogoutConfirmationDialog(),
+  );
 
   Widget _buildBottomNavigationBar() {
-    const labels = ['Home', 'Pay to\nWholesaler', '', 'Balance', 'Account'];
+    const labels = ['Home', 'Pay', 'Order', 'Voucher', 'Users'];
     const icons = [
       Icons.home_outlined,
       Icons.credit_card_outlined,
       Icons.local_shipping_outlined,
-      Icons.wallet_outlined,
-      Icons.account_circle_outlined,
+      Icons.confirmation_number_outlined,
+      Icons.groups_outlined,
     ];
-    return Container(
-      height: 72,
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        border: Border(top: BorderSide(color: Color(0xFFDDE5EE))),
-      ),
-      child: Row(
-        children: List.generate(5, (index) {
-          if (index == 2) {
-            final active = _selectedTab == 2;
-            return Expanded(
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () => _selectBottomTab(2),
-                child: Center(
-                  child: Transform.translate(
-                    offset: active ? const Offset(0, -4) : Offset.zero,
-                    child: Container(
-                      width: active ? 56 : 52,
-                      height: active ? 56 : 52,
-                      decoration: const BoxDecoration(
-                        color: Color(0x1FC8102E),
-                        shape: BoxShape.circle,
-                        boxShadow: [
-                          BoxShadow(
-                            color: Color(0x40C8102E),
-                            blurRadius: 14,
-                            offset: Offset(0, 6),
-                          ),
-                        ],
-                      ),
-                      child: Center(
-                        child: Container(
-                          width: active ? 44 : 52,
-                          height: active ? 44 : 52,
-                          decoration: const BoxDecoration(
-                            gradient: LinearGradient(
-                              colors: [Color(0xFFC8102E), Color(0xFFE97800)],
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                            ),
-                            shape: BoxShape.circle,
-                          ),
-                          child: const Icon(
-                            Icons.local_shipping_outlined,
-                            color: Colors.white,
-                            size: 29,
-                          ),
+    return SafeArea(
+      top: false,
+      child: SizedBox(
+        height: 100,
+        child: Stack(
+          children: [
+            Positioned(
+              left: 10,
+              right: 10,
+              bottom: 10,
+              height: 70,
+              child: Container(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(23),
+                  border: Border.all(color: const Color(0xBBD0D9E4)),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x220E1B31),
+                      blurRadius: 20,
+                      offset: Offset(0, -3),
+                    ),
+                    BoxShadow(
+                      color: Color(0x12C71926),
+                      blurRadius: 18,
+                      offset: Offset(0, 6),
+                    ),
+                  ],
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(22),
+                  child: BackdropFilter(
+                    key: const ValueKey('nav-glass-panel'),
+                    filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+                    child: const DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [Color(0xE8FFFFFF), Color(0xD8F4F6F9)],
                         ),
                       ),
                     ),
                   ),
                 ),
               ),
-            );
-          }
-          final active = _selectedTab == index;
-          return Expanded(
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () {
-                if (index == 3) {
-                  _showAccountSummary(context);
-                  return;
-                }
-                if (index == 4) {
-                  _showStoreDetails(context);
-                  return;
-                }
-                _selectBottomTab(index);
-              },
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(
-                    icons[index],
-                    color: active
-                        ? AppColors.brandRed
-                        : const Color(0xFF607696),
-                    size: 23,
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    labels[index],
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: active
-                          ? AppColors.brandRed
-                          : const Color(0xFF607696),
-                      fontSize: 11,
-                      fontWeight: active ? FontWeight.w700 : FontWeight.w500,
-                      height: 1.05,
-                    ),
-                  ),
-                ],
+            ),
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              height: 88,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                child: Row(
+                  children: List.generate(5, (index) {
+                    final selected =
+                        _selectedTab == index && _activeService == null;
+                    return Expanded(
+                      child: InkWell(
+                        onTap: () {
+                          HapticFeedback.selectionClick();
+                          if (index == 3) {
+                            final voucher = _DashboardScreenState._services
+                                .firstWhere(
+                                  (service) =>
+                                      service.title == 'Top It Up Voucher',
+                                );
+                            _openServiceEntry(voucher);
+                            return;
+                          }
+                          if (index == 4) {
+                            final users = _DashboardScreenState._services
+                                .firstWhere(
+                                  (service) => service.title == 'POS Users',
+                                );
+                            _openServiceEntry(users);
+                            return;
+                          }
+                          _selectBottomTab(index);
+                        },
+                        child: SizedBox(
+                          height: 88,
+                          child: Column(
+                            children: [
+                              if (index == 2)
+                                AnimatedScale(
+                                  scale: selected ? 1.04 : 1.0,
+                                  duration: const Duration(milliseconds: 240),
+                                  curve: Curves.easeOutBack,
+                                  child: AnimatedSlide(
+                                    offset: selected
+                                        ? const Offset(0, -0.035)
+                                        : Offset.zero,
+                                    duration: const Duration(milliseconds: 240),
+                                    curve: Curves.easeOutCubic,
+                                    child: Container(
+                                      width: 64,
+                                      height: 64,
+                                      decoration: BoxDecoration(
+                                        borderRadius: BorderRadius.circular(22),
+                                        border: Border.all(
+                                          color: Colors.white,
+                                          width: 4,
+                                        ),
+                                        gradient: const LinearGradient(
+                                          begin: Alignment.topLeft,
+                                          end: Alignment.bottomRight,
+                                          colors: [
+                                            Color(0xFFC71028),
+                                            Color(0xFFEF790A),
+                                          ],
+                                        ),
+                                        boxShadow: const [
+                                          BoxShadow(
+                                            color: Color(0x2EC71926),
+                                            blurRadius: 13,
+                                            offset: Offset(0, 5),
+                                          ),
+                                        ],
+                                      ),
+                                      child: const Icon(
+                                        Icons.local_shipping_outlined,
+                                        color: Colors.white,
+                                        size: 33,
+                                      ),
+                                    ),
+                                  ),
+                                )
+                              else
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 30),
+                                  child: AnimatedContainer(
+                                    duration: const Duration(milliseconds: 260),
+                                    curve: const Cubic(.16, 1, .3, 1),
+                                    width: 40,
+                                    height: 32,
+                                    decoration: BoxDecoration(
+                                      color: selected
+                                          ? const Color(0xFFFCEBED)
+                                          : const Color(0x8CF0F2F5),
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                    child: AnimatedScale(
+                                      scale: selected ? 1.12 : 1.0,
+                                      duration: const Duration(
+                                        milliseconds: 220,
+                                      ),
+                                      curve: Curves.easeOutBack,
+                                      child: AnimatedSlide(
+                                        offset: selected
+                                            ? const Offset(0, -0.04)
+                                            : Offset.zero,
+                                        duration: const Duration(
+                                          milliseconds: 220,
+                                        ),
+                                        curve: Curves.easeOutCubic,
+                                        child: Icon(
+                                          icons[index],
+                                          color: selected
+                                              ? const Color(0xFFD10D25)
+                                              : const Color(0xFF526176),
+                                          size: 24,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              SizedBox(height: index == 2 ? 4 : 6),
+                              AnimatedDefaultTextStyle(
+                                duration: const Duration(milliseconds: 220),
+                                curve: Curves.easeOutCubic,
+                                style: TextStyle(
+                                  color: selected && index != 2
+                                      ? const Color(0xFFD10D25)
+                                      : const Color(0xFF526176),
+                                  fontSize: selected ? 10.5 : 10,
+                                  fontWeight: selected
+                                      ? FontWeight.w700
+                                      : FontWeight.w600,
+                                ),
+                                child: Text(labels[index], maxLines: 1),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    );
+                  }),
+                ),
               ),
             ),
-          );
-        }),
+          ],
+        ),
       ),
     );
   }

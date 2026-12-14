@@ -21,19 +21,23 @@ class PremiumPinCard extends StatelessWidget {
     final border = errorHighlighted || active
         ? loginRed
         : filled
-        ? const Color(0xFFE5B9BD)
-        : const Color(0xFFDCE0E6);
+        ? LoginPalette.filledBorder
+        : LoginPalette.dot;
     return AnimatedContainer(
       duration: reduceMotion
           ? Duration.zero
           : const Duration(milliseconds: 180),
-      height: 56,
+      height: 52,
       decoration: BoxDecoration(
-        color: active ? const Color(0xFFFFF6F6) : Colors.white,
+        color: active
+            ? LoginPalette.activePin
+            : filled
+            ? LoginPalette.filledPin
+            : LoginPalette.key,
         borderRadius: BorderRadius.circular(13),
         border: Border.all(
           color: border,
-          width: active || errorHighlighted ? 1.8 : 1,
+          width: active || errorHighlighted ? 1.5 : 1,
         ),
         boxShadow: [
           BoxShadow(
@@ -95,7 +99,7 @@ class PremiumPinCard extends StatelessWidget {
                     digit,
                     key: const ValueKey('visible-digit'),
                     style: const TextStyle(
-                      fontSize: 24,
+                      fontSize: 23,
                       fontWeight: FontWeight.w600,
                       color: loginRed,
                       height: 1,
@@ -110,8 +114,8 @@ class PremiumPinCard extends StatelessWidget {
                       color: filled
                           ? loginRed
                           : active
-                          ? const Color(0xFFE7B4B8)
-                          : const Color(0xFFDCE0E6),
+                          ? loginRed
+                          : LoginPalette.dot,
                     ),
                   ),
           ),
@@ -139,7 +143,7 @@ class _PinVisibilityButtonState extends State<PinVisibilityButton> {
   @override
   Widget build(BuildContext context) => SizedBox(
     width: 48,
-    height: 56,
+    height: 52,
     child: Center(
       child: AnimatedScale(
         scale: _pressed && !widget.reduceMotion ? .92 : 1,
@@ -266,7 +270,7 @@ class AnimatedPinCardRow extends StatelessWidget {
             explicitChildNodes: true,
             label: '${pin.length} of 4 PIN digits entered',
             child: SizedBox(
-              height: 56,
+              height: 52,
               child: Row(
                 children: [
                   for (var i = 0; i < 4; i++) ...[

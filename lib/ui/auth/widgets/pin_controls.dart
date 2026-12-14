@@ -1,9 +1,36 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-const loginRed = Color(0xFFC71926);
-const loginInk = Color(0xFF20242C);
-const loginMuted = Color(0xFF858B95);
+abstract final class LoginPalette {
+  static const background = Color(0xFFF8F7F7);
+  static const surface = Color(0xFFFFFFFF);
+  static const red = Color(0xFFC81026);
+  static const crimson = Color(0xFFB30C26);
+  static const activeRed = Color(0xFFDF182D);
+  static const ink = Color(0xFF20232B);
+  static const secondary = Color(0xFF85828C);
+  static const muted = Color(0xFFA09AA2);
+  static const border = Color(0xFFEAE5E6);
+  static const key = Color(0xFFFAF9FA);
+  static const keyBorder = Color(0xFFEAE7E9);
+  static const specialKey = Color(0xFFF6F3F4);
+  static const pressed = Color(0xFFF9DCE1);
+  static const activePin = Color(0xFFFFF3F4);
+  static const filledPin = Color(0xFFFFF5F6);
+  static const filledBorder = Color(0xFFE6B9C1);
+  static const dot = Color(0xFFD8D4D9);
+  static const disabled = Color(0xFFEAD1D7);
+  static const disabledText = Color(0xFFB2818D);
+  static const labelBackground = Color(0xFFF2E8EA);
+  static const labelText = Color(0xFF93717A);
+  static const promoStart = Color(0xFF123F37);
+  static const promoEnd = Color(0xFF207D65);
+}
+
+const loginRed = LoginPalette.red;
+const loginButtonColor = LoginPalette.crimson;
+const loginInk = LoginPalette.ink;
+const loginMuted = LoginPalette.secondary;
 
 /// Each key owns its press animation; rapid input never waits for release.
 class TactilePinKey extends StatefulWidget {
@@ -35,7 +62,7 @@ class _TactilePinKeyState extends State<TactilePinKey> {
   Widget build(BuildContext context) {
     final duration = widget.reduceMotion
         ? Duration.zero
-        : Duration(milliseconds: _pressed ? 80 : 140);
+        : Duration(milliseconds: _pressed ? 100 : 200);
     final foreground = _pressed
         ? loginRed
         : widget.utility
@@ -69,11 +96,11 @@ class _TactilePinKeyState extends State<TactilePinKey> {
           onTapUp: (_) => _press(false),
           onTap: widget.enabled ? widget.onPressed : null,
           child: AnimatedScale(
-            scale: _pressed && !widget.reduceMotion ? .95 : 1,
+            scale: _pressed && !widget.reduceMotion ? .92 : 1,
             duration: duration,
             child: AnimatedContainer(
               duration: duration,
-              curve: Curves.easeOut,
+              curve: Curves.easeOutCubic,
               transform: Matrix4.translationValues(
                 0,
                 _pressed && !widget.reduceMotion ? 2 : 0,
@@ -84,44 +111,17 @@ class _TactilePinKeyState extends State<TactilePinKey> {
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
                   colors: _pressed
-                      ? const [Color(0xFFFCE7E9), Color(0xFFFCE7E9)]
+                      ? const [LoginPalette.pressed, LoginPalette.pressed]
                       : widget.utility
-                      ? const [Color(0xFFF1F3F6), Color(0xFFF1F3F6)]
-                      : const [Colors.white, Color(0xFFFCFCFD)],
+                      ? const [LoginPalette.specialKey, LoginPalette.specialKey]
+                      : const [LoginPalette.key, LoginPalette.key],
                 ),
                 borderRadius: BorderRadius.circular(13),
-                border: Border(
-                  top: BorderSide(
-                    color: _pressed
-                        ? const Color(0xFFEAB3B8)
-                        : const Color(0xFFE5E7EC),
-                  ),
-                  left: BorderSide(
-                    color: _pressed
-                        ? const Color(0xFFEAB3B8)
-                        : const Color(0xFFE5E7EC),
-                  ),
-                  right: BorderSide(
-                    color: _pressed
-                        ? const Color(0xFFEAB3B8)
-                        : const Color(0xFFE5E7EC),
-                  ),
-                  bottom: BorderSide(
-                    color: _pressed
-                        ? const Color(0xFFEAB3B8)
-                        : const Color(0xFFE5E7EC),
-                    width: _pressed ? 1 : 3,
-                  ),
+                border: Border.all(
+                  color: _pressed
+                      ? LoginPalette.filledBorder
+                      : LoginPalette.keyBorder,
                 ),
-                boxShadow: _pressed
-                    ? []
-                    : const [
-                        BoxShadow(
-                          color: Color(0x0D24334B),
-                          blurRadius: 5,
-                          offset: Offset(0, 3),
-                        ),
-                      ],
               ),
               child: Center(
                 child: ExcludeSemantics(
@@ -131,7 +131,7 @@ class _TactilePinKeyState extends State<TactilePinKey> {
                           widget.label,
                           style: TextStyle(
                             color: foreground,
-                            fontSize: widget.utility ? 12 : 27,
+                            fontSize: widget.utility ? 12 : 24,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -168,14 +168,21 @@ class _AnimatedLoginButtonState extends State<AnimatedLoginButton> {
         ? Duration.zero
         : const Duration(milliseconds: 150),
     child: AnimatedOpacity(
-      opacity: widget.enabled || widget.loading ? 1 : .45,
+      opacity: 1,
       duration: widget.reduceMotion
           ? Duration.zero
           : const Duration(milliseconds: 250),
-      child: DecoratedBox(
+      child: AnimatedContainer(
+        duration: widget.reduceMotion
+            ? Duration.zero
+            : const Duration(milliseconds: 280),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(15),
-          color: const Color(0xFF9A0C23),
+          gradient: LinearGradient(
+            colors: widget.enabled || widget.loading
+                ? const [LoginPalette.crimson, LoginPalette.activeRed]
+                : const [LoginPalette.disabled, LoginPalette.disabled],
+          ),
           boxShadow: widget.enabled && !_pressed
               ? const [
                   BoxShadow(
@@ -197,34 +204,57 @@ class _AnimatedLoginButtonState extends State<AnimatedLoginButton> {
               enabled: widget.enabled,
               label: 'Login',
               child: Center(
-                child: widget.loading
-                    ? const SizedBox(
-                        width: 22,
-                        height: 22,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: Colors.white,
-                        ),
-                      )
-                    : const Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            'Login',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 16,
-                              fontWeight: FontWeight.w700,
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 200),
+                  child: widget.loading
+                      ? const Row(
+                          key: ValueKey('signing-in'),
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            SizedBox(
+                              width: 19,
+                              height: 19,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
                             ),
-                          ),
-                          SizedBox(width: 12),
-                          Icon(
-                            Icons.arrow_forward_rounded,
-                            color: Colors.white,
-                            size: 21,
-                          ),
-                        ],
-                      ),
+                            SizedBox(width: 10),
+                            Text(
+                              'Signing in...',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 16,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ],
+                        )
+                      : Row(
+                          key: const ValueKey('login-label'),
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              'Login',
+                              style: TextStyle(
+                                color: widget.enabled
+                                    ? Colors.white
+                                    : LoginPalette.disabledText,
+                                fontSize: 15,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Icon(
+                              Icons.arrow_forward_rounded,
+                              color: widget.enabled
+                                  ? Colors.white
+                                  : LoginPalette.disabledText,
+                              size: 21,
+                            ),
+                          ],
+                        ),
+                ),
               ),
             ),
           ),

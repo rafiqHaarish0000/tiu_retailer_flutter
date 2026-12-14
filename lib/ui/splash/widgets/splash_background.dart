@@ -1,103 +1,123 @@
 import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
+import '../data/splash_config.dart';
 
-import '../../../theme/app_colors.dart';
-
-/// Soft radial brand background with subtle concentric ecosystem orbits.
 class SplashBackground extends StatelessWidget {
-  const SplashBackground({
-    required this.orbitOpacity,
-    required this.glow,
-    required this.rotation,
-    super.key,
-  });
-
-  final double orbitOpacity;
+  const SplashBackground({super.key, required this.glow});
   final double glow;
-  final double rotation;
 
   @override
-  Widget build(BuildContext context) {
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        const DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: RadialGradient(
-              center: Alignment.center,
-              radius: 1.15,
-              colors: [AppColors.white, Color(0xFFF8FBFE), Color(0xFFEAF1F8)],
-              stops: [0, 0.55, 1],
-            ),
+  Widget build(BuildContext context) => Stack(
+    fit: StackFit.expand,
+    children: [
+      const ColoredBox(color: SplashConfig.warmWhite),
+      DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: RadialGradient(
+            center: const Alignment(0, -0.12),
+            radius: 0.7,
+            colors: [
+              Color.lerp(
+                SplashConfig.warmWhite,
+                const Color(0xFFFFE6E8),
+                glow,
+              )!,
+              const Color(0xFFFFF8F8),
+              Colors.white,
+            ],
+            stops: const [0, 0.53, 1],
           ),
         ),
-        DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: RadialGradient(
-              center: Alignment.center,
-              radius: 0.6,
-              colors: [
-                AppColors.brandRed.withValues(alpha: 0.10 * glow),
-                AppColors.brandRed.withValues(alpha: 0.03 * glow),
-                AppColors.brandRed.withValues(alpha: 0),
-              ],
-              stops: const [0, 0.45, 1],
-            ),
-          ),
-        ),
-        if (orbitOpacity > 0.001)
-          IgnorePointer(
-            child: Transform.rotate(
-              angle: rotation,
-              child: CustomPaint(painter: _OrbitPainter(opacity: orbitOpacity)),
-            ),
-          ),
-      ],
-    );
-  }
+      ),
+      IgnorePointer(child: CustomPaint(painter: _DotPainter())),
+    ],
+  );
 }
 
-class _OrbitPainter extends CustomPainter {
-  const _OrbitPainter({required this.opacity});
-
-  final double opacity;
-
-  static const _rings = <double>[0.23, 0.35, 0.47, 0.61];
-
+class _DotPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
-    final center = size.center(Offset.zero);
-    final shortestSide = math.min(size.width, size.height);
-    final stroke = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1
-      ..isAntiAlias = true;
-
-    for (var index = 0; index < _rings.length; index++) {
-      final radius = shortestSide * _rings[index];
-      final isBrandRing = index.isEven;
-      stroke.color = (isBrandRing ? AppColors.brandRed : AppColors.inkMuted)
-          .withValues(alpha: opacity * (index == 0 ? 0.16 : 0.085));
-      canvas.drawCircle(center, radius, stroke);
-
-      final nodePaint = Paint()
-        ..style = PaintingStyle.fill
-        ..isAntiAlias = true
-        ..color = AppColors.brandRed.withValues(
-          alpha: opacity * (index == 0 ? 0.22 : 0.12),
+    final center = Offset(size.width / 2, size.height * .45);
+    final extent = math.max(size.width, size.height) * .55;
+    final paint = Paint()..isAntiAlias = true;
+    for (double y = 8; y < size.height; y += 17) {
+      for (double x = 8; x < size.width; x += 17) {
+        final falloff = (1 - (Offset(x, y) - center).distance / extent).clamp(
+          0.0,
+          1.0,
         );
-      final nodeAngle = index * 1.35;
-      final nodeOffset = Offset(
-        center.dx + math.cos(nodeAngle) * radius,
-        center.dy + math.sin(nodeAngle) * radius,
-      );
-      canvas.drawCircle(nodeOffset, index == 0 ? 2.4 : 1.7, nodePaint);
+        if (falloff < .05) continue;
+        paint.color = SplashConfig.red.withValues(alpha: .065 * falloff);
+        canvas.drawCircle(Offset(x, y), .7, paint);
+      }
     }
   }
 
   @override
-  bool shouldRepaint(covariant _OrbitPainter oldDelegate) {
-    return oldDelegate.opacity != opacity;
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+class OrbitalRings extends StatelessWidget {
+  const OrbitalRings({
+    super.key,
+    required this.radius,
+    required this.progress,
+    required this.rotation,
+  });
+  final double radius;
+  final double progress;
+  final double rotation;
+  @override
+  Widget build(BuildContext context) => SizedBox.square(
+    dimension: radius * 2 + 12,
+    child: CustomPaint(
+      painter: _RingPainter(
+        radius: radius,
+        progress: progress,
+        rotation: rotation,
+      ),
+    ),
+  );
+}
+
+class _RingPainter extends CustomPainter {
+  const _RingPainter({
+    required this.radius,
+    required this.progress,
+    required this.rotation,
+  });
+  final double radius, progress, rotation;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = size.center(Offset.zero);
+    final outer = Paint()
+      ..color = SplashConfig.red.withValues(alpha: .12 * progress)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = .9
+      ..isAntiAlias = true;
+    final inner = Paint()
+      ..color = SplashConfig.red.withValues(alpha: .10 * progress)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = .8
+      ..isAntiAlias = true;
+    final expansion = .65 + .35 * progress;
+    canvas.drawCircle(center, radius * expansion, outer);
+    final r = radius * .75 * expansion;
+    for (var i = 0; i < 36; i++) {
+      final start = rotation + i * math.pi * 2 / 36;
+      canvas.drawArc(
+        Rect.fromCircle(center: center, radius: r),
+        start,
+        math.pi / 54,
+        false,
+        inner,
+      );
+    }
   }
+
+  @override
+  bool shouldRepaint(_RingPainter old) =>
+      radius != old.radius ||
+      progress != old.progress ||
+      rotation != old.rotation;
 }
