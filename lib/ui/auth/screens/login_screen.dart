@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../dashboard/screens/dashboard_screen.dart';
 import '../../navigation/app_routes.dart';
+import 'credential_login_screen.dart';
 import '../widgets/pin_controls.dart';
 import '../widgets/premium_pin_cards.dart';
 import '../widgets/retailer_status_app_bar.dart';
@@ -602,6 +603,7 @@ class _LoginScreenState extends State<LoginScreen>
 
   @override
   Widget build(BuildContext context) {
+    if (widget.authenticate == null) return const CredentialLoginScreen();
     final baseTheme = Theme.of(context);
     return Theme(
       data: baseTheme.copyWith(

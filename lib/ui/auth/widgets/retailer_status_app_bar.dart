@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -54,7 +55,9 @@ class RetailerStatusAppBar extends StatefulWidget
   final bool? charging;
 
   @override
-  Size get preferredSize => const Size.fromHeight(64);
+  Size get preferredSize => Size.fromHeight(
+    !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS ? 82 : 64,
+  );
 
   @override
   State<RetailerStatusAppBar> createState() => _RetailerStatusAppBarState();
@@ -171,7 +174,12 @@ class _RetailerStatusAppBarState extends State<RetailerStatusAppBar> {
               ),
             ),
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(10, 5, 10, 4),
+              padding: EdgeInsets.fromLTRB(
+                10,
+                !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS ? 23 : 5,
+                10,
+                4,
+              ),
               child: Column(
                 children: [
                   SizedBox(height: 15, child: _terminalRow()),
